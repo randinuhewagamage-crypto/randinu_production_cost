@@ -160,8 +160,8 @@ function toggleLang(){alert('English interface is planned for the next version. 
 async function hashPin(pin){const data=new TextEncoder().encode(pin);const h=await crypto.subtle.digest('SHA-256',data);return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 let pinMode='setup';
 async function submitPin(){const pin=document.getElementById('pinInput').value;if(pin.length<4)return document.getElementById('pinError').textContent='අවම වශයෙන් අංක 4ක් ඇතුළත් කරන්න.';if(pinMode==='setup'){db.pinHash=await hashPin(pin);save();document.getElementById('lockModal').classList.remove('show')}else{if(await hashPin(pin)===db.pinHash){document.getElementById('lockModal').classList.remove('show');document.getElementById('pinError').textContent=''}else document.getElementById('pinError').textContent='PIN එක වැරදියි.'}}
-function lockApp(){pinMode='unlock';document.getElementById('lockText').textContent='පද්ධතිය විවෘත කිරීමට Owner PIN එක ඇතුළත් කරන්න.';document.getElementById('lockModal').classList.add('show')}
-function init(){load();renderAll();if(!db.pinHash){pinMode='setup';document.getElementById('lockText').textContent='පළමු වරට භාවිතා කරන විට Owner PIN එකක් සකසන්න.';document.getElementById('lockModal').classList.add('show')}else{pinMode='unlock';document.getElementById('lockText').textContent='Owner PIN එක ඇතුළත් කරන්න.';document.getElementById('lockModal').classList.add('show')}}
+function lockApp(){if(window.firebaseLogout){window.firebaseLogout();return;}document.getElementById('firebaseLoginModal').classList.add('show')}
+function init(){load();renderAll();/* Firebase Authentication is the only login gate; do not show the legacy local Owner PIN modal. */document.getElementById('lockModal').classList.remove('show')}
 init();
 </script>
 <script type="module">
