@@ -40,7 +40,7 @@ tr:last-child td{border-bottom:0}.tag{display:inline-block;padding:3px 8px;borde
 <body>
 <header>
  <div><div class="brand">RANDINU PRODUCTION COST</div><div class="sub">Manufacturing Cost Management · LKR</div></div>
- <div class="actions no-print"><span id="cloudStatus" style="font-size:12px;color:#c9dfd1">Firebase: සම්බන්ධ වී නැත</span><button onclick="lockApp()">Lock</button></div>
+ <div class="actions no-print"><span id="cloudStatus" style="font-size:12px;color:#c9dfd1">Firebase: සම්බන්ධ වී නැත</span></div>
 </header>
 <nav class="no-print" id="nav">
  <button class="active" data-page="dashboard">මුල් පිටුව</button>
@@ -161,8 +161,8 @@ function toggleLang(){alert('English interface is planned for the next version. 
 async function hashPin(pin){const data=new TextEncoder().encode(pin);const h=await crypto.subtle.digest('SHA-256',data);return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 let pinMode='setup';
 async function submitPin(){const pin=document.getElementById('pinInput').value;if(pin.length<4)return document.getElementById('pinError').textContent='අවම වශයෙන් අංක 4ක් ඇතුළත් කරන්න.';if(pinMode==='setup'){db.pinHash=await hashPin(pin);save();document.getElementById('lockModal').classList.remove('show')}else{if(await hashPin(pin)===db.pinHash){document.getElementById('lockModal').classList.remove('show');document.getElementById('pinError').textContent=''}else document.getElementById('pinError').textContent='PIN එක වැරදියි.'}}
-function lockApp(){pinMode='unlock';document.getElementById('lockText').textContent='පද්ධතිය විවෘත කිරීමට Owner PIN එක ඇතුළත් කරන්න.';document.getElementById('lockModal').classList.add('show')}
-function init(){load();renderAll();if(!db.pinHash){pinMode='setup';document.getElementById('lockText').textContent='පළමු වරට භාවිතා කරන විට Owner PIN එකක් සකසන්න.';document.getElementById('lockModal').classList.add('show')}else{pinMode='unlock';document.getElementById('lockText').textContent='Owner PIN එක ඇතුළත් කරන්න.';document.getElementById('lockModal').classList.add('show')}}
+function lockApp(){document.getElementById('lockModal').classList.remove('show')}
+function init(){load();renderAll();document.getElementById('lockModal').classList.remove('show')}
 init();
 </script>
 <script type="module">
