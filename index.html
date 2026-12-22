@@ -22,7 +22,7 @@ h1{font-size:23px;margin:4px 0 6px}h2{font-size:17px;margin:0 0 14px}.hint{color
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
 label{font-size:13px;font-weight:700;color:#34453b}input,select,textarea{width:100%;border:1px solid #cbd8cf;border-radius:9px;padding:10px 11px;background:#fff;color:var(--ink);font:inherit;min-width:0}
 input:focus,select:focus{outline:2px solid #8db99c;border-color:var(--green2)}
-#firebaseLoginModal input{display:block;position:relative;z-index:21;pointer-events:auto;touch-action:manipulation;user-select:text;-webkit-user-select:text;-webkit-appearance:none;}
+#firebaseLoginModal{z-index:99999!important;pointer-events:auto!important;touch-action:manipulation}#firebaseLoginModal .modal-box{position:relative;z-index:100000;pointer-events:auto;touch-action:manipulation}#firebaseLoginModal input,#firebaseLoginModal button{position:relative;z-index:100001;pointer-events:auto;touch-action:manipulation}#firebaseLoginModal input{display:block;position:relative;z-index:21;pointer-events:auto;touch-action:manipulation;user-select:text;-webkit-user-select:text;-webkit-appearance:none;}
 button{cursor:pointer;font:inherit}.btn{border:0;border-radius:9px;padding:10px 14px;background:var(--green);color:#fff;font-weight:700}.btn.secondary{background:#e8f0eb;color:var(--green)}.btn.danger{background:#fff0ef;color:var(--red);border:1px solid #f1c7c3}.btn.small{padding:6px 9px;font-size:12px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
 table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px}th{background:#f0f5f1;color:#425349;position:sticky;top:0}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
@@ -195,7 +195,8 @@ window.randinuApplyPurchasePrices = function(purchaseData){
 };
 </script>
 <script>
-document.getElementById('fbLoginButton').addEventListener('click', async () => {
+const randinuLoginButton=document.getElementById('fbLoginButton');
+const runRandinuFirebaseLogin=async()=>{
   const btn = document.getElementById('fbLoginButton');
   const err = document.getElementById('fbError');
   if (typeof window.firebaseLogin !== 'function') {
@@ -207,7 +208,9 @@ document.getElementById('fbLoginButton').addEventListener('click', async () => {
   try { await window.firebaseLogin(); }
   catch (e) { err.textContent = 'Login දෝෂය: ' + (e.code || e.message || e); }
   finally { btn.disabled = false; btn.textContent = 'Login'; }
-});
+};
+randinuLoginButton.addEventListener('click', runRandinuFirebaseLogin);
+randinuLoginButton.addEventListener('pointerup', (event)=>{if(event.pointerType==='touch'){event.preventDefault();runRandinuFirebaseLogin();}});
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
