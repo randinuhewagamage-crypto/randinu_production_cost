@@ -193,6 +193,12 @@ window.randinuApplyPurchasePrices = function(purchaseData){
  }
  return {matched,changed};
 };
+window.randinuApplyCloudData=(data)=>{
+  if(!data||!Array.isArray(data.products)||!Array.isArray(data.ingredients)||!Array.isArray(data.batches))throw new Error('Cloud දත්ත ආකෘතිය නිවැරදි නැත');
+  db={...db,...data,recipes:data.recipes||{},pinHash:db.pinHash||null};
+  localStorage.setItem(KEY,JSON.stringify(db));
+  renderAll();
+};
 </script>
 <script>
 const randinuLoginButton=document.getElementById('fbLoginButton');
@@ -210,17 +216,17 @@ const runRandinuFirebaseLogin=async()=>{
   finally { btn.disabled = false; btn.textContent = 'Login'; }
 };
 randinuLoginButton.addEventListener('click', runRandinuFirebaseLogin);
-randinuLoginButton.addEventListener('pointerup', (event)=>{if(event.pointerType==='touch'){event.preventDefault();runRandinuFirebaseLogin();}});
+
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-const firebaseConfig={apiKey:"AIzaSyD0L8pr4bwslwA8eAbj_aZQZBtbsTPDLKI",authDomain:"randinu-production-cost.firebaseapp.com",projectId:"randinu-production-cost",storageBucket:"randinu-production-cost.firebasestorage.app",messagingSenderId:"988843314305",appId:"1:988843314305:web:d0abd2025a69df83d35180",measurementId:"G-J0TRDP9GCM"};
-const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app),dataRef=doc(fs,"appData","productionCost"),purchaseRef=doc(fs,"appData","purchaseRecords");
+const firebaseConfig={apiKey:"AIzaSyAwmr0klZEKaeXMRqD_4JtH0-4J669ERbA",authDomain:"randinu-production-cost-cloud.firebaseapp.com",projectId:"randinu-production-cost-cloud",storageBucket:"randinu-production-cost-cloud.firebasestorage.app",messagingSenderId:"905387697120",appId:"1:905387697120:web:f87021d29cc3e5d6378185",measurementId:"G-LPW38N7W9J"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app),dataRef=doc(fs,"production_cost","app_data"),purchaseRef=doc(fs,"appData","purchaseRecords");
 let cloudUser=null,writeQueue=Promise.resolve();
 const statusEl=()=>document.getElementById('cloudStatus');
-window.firebaseLogin=async()=>{const email=document.getElementById('fbEmail').value.trim(),password=document.getElementById('fbPassword').value;const err=document.getElementById('fbError');err.textContent='';if(!email||!password){err.textContent='Email සහ Password ඇතුළත් කරන්න.';return;}try{await signInWithEmailAndPassword(auth,email,password);}catch(e){err.textContent='Login අසාර්ථකයි. Email/Password පරීක්ෂා කරන්න. ('+e.code+')';}};
+window.firebaseLogin=async()=>{const email=document.getElementById('fbEmail').value.trim(),password=document.getElementById('fbPassword').value;const err=document.getElementById('fbError');err.textContent='';if(!email||!password){err.textContent='Email සහ Password ඇතුළත් කරන්න.';return;}try{await signInWithEmailAndPassword(auth,email,password);}catch(e){err.textContent='Login අසාර්ථකයි: '+(e.code||e.message);throw e;}};
 window.randinuCloudSave=(data)=>{if(!cloudUser)return;const safe={products:data.products||[],ingredients:data.ingredients||[],batches:data.batches||[],recipes:data.recipes||{} };writeQueue=writeQueue.then(()=>setDoc(dataRef,{...safe,updatedAt:serverTimestamp()})).catch(e=>{if(statusEl())statusEl().textContent='Firebase Save Error';console.error(e);});};
 let purchaseUnsubscribe=null,lastPurchaseSignature='';
 function normalizeMatchName(v){return String(v||'').trim().toLocaleLowerCase().replace(/\s+/g,' ')}
@@ -238,7 +244,34 @@ function watchPurchasePrices(){
   syncIngredientPrices(data);
  },e=>{if(statusEl())statusEl().textContent='Firebase: මිල Sync දෝෂය ('+(e.code||e.message)+')';console.error(e);});
 }
-onAuthStateChanged(auth,async user=>{cloudUser=user;if(!user){document.getElementById('firebaseLoginModal').classList.add('show');if(statusEl())statusEl().textContent='Firebase: Login අවශ්‍යයි';return;}try{const snap=await getDoc(dataRef);if(snap.exists()){const cloud=snap.data();const merged={products:cloud.products||[],ingredients:cloud.ingredients||[],batches:cloud.batches||[],recipes:cloud.recipes||{}};const next=JSON.stringify(merged),current=localStorage.getItem('randinuProductionCost_v1');if(current!==next){localStorage.setItem('randinuProductionCost_v1',next);location.reload();return;}}else{const raw=JSON.parse(localStorage.getItem('randinuProductionCost_v1')||'null');if(!raw||!Array.isArray(raw.products))throw new Error('Initial backup data not found');await setDoc(dataRef,{products:raw.products,ingredients:raw.ingredients||[],batches:raw.batches||[],recipes:raw.recipes||{},createdAt:serverTimestamp(),updatedAt:serverTimestamp()});}document.getElementById('firebaseLoginModal').classList.remove('show');if(statusEl())statusEl().textContent='Firebase: සම්බන්ධයි · Cloud Save සක්‍රීයයි';watchPurchasePrices();}catch(e){document.getElementById('fbError').textContent='Firebase සම්බන්ධතාව අසාර්ථකයි: '+(e.code||e.message)+' — Firestore Rules පරීක්ෂා කරන්න.';document.getElementById('firebaseLoginModal').classList.add('show');if(statusEl())statusEl().textContent='Firebase: දෝෂයක්';}});
+onAuthStateChanged(auth,async user=>{
+ cloudUser=user;
+ const modal=document.getElementById('firebaseLoginModal');
+ if(!user){modal.classList.add('show');if(statusEl())statusEl().textContent='Firebase: Login අවශ්‍යයි';return;}
+ try{
+  const snap=await getDoc(dataRef);
+  if(snap.exists()){
+   const raw=snap.data()||{};
+   const cloud=raw.data&&typeof raw.data==='object'?raw.data:raw;
+   const merged={products:cloud.products||[],ingredients:cloud.ingredients||[],batches:cloud.batches||[],recipes:cloud.recipes||{}};
+   if(!Array.isArray(merged.products)||!Array.isArray(merged.ingredients)||!Array.isArray(merged.batches))throw new Error('Firestore දත්ත ආකෘතිය වැරදියි');
+   window.randinuApplyCloudData(merged);
+  }else{
+   const raw=JSON.parse(localStorage.getItem('randinuProductionCost_v1')||'null');
+   if(!raw||!Array.isArray(raw.products)||!Array.isArray(raw.ingredients)||!Array.isArray(raw.batches))throw new Error('මෙම උපාංගයේ පැරණි දත්ත හමු නොවීය. Backup එකෙන් Restore කළ යුතුයි.');
+   await setDoc(dataRef,{products:raw.products,ingredients:raw.ingredients,batches:raw.batches,recipes:raw.recipes||{},createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  }
+  modal.classList.remove('show');
+  if(statusEl())statusEl().textContent='Firebase: සම්බන්ධයි · Cloud Save සක්‍රීයයි';
+  watchPurchasePrices();
+ }catch(e){
+  const error=document.getElementById('fbError');
+  error.textContent='Firebase සම්බන්ධතාව අසාර්ථකයි: '+(e.code||e.message)+' — Firestore Rules සහ production_cost/app_data පරීක්ෂා කරන්න.';
+  modal.classList.add('show');
+  if(statusEl())statusEl().textContent='Firebase: දෝෂයක්';
+  console.error('Cloud initialization failed',e);
+ }
+});
 window.firebaseLogout=()=>signOut(auth);
 </script>
 </body></html>
